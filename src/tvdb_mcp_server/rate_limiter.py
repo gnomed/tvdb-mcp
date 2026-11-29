@@ -38,4 +38,4 @@ class AsyncRateLimiter:
         pass
 
 
-tvdb_rate_limiter = AsyncRateLimiter()
+tvdb_rate_limiter = AsyncRateLimiter(calls_per_second=10.0)

@@ -24,7 +24,7 @@ from typing import Any
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../src"))
 
 from tvdb_mcp_server import tools
-from tvdb_mcp_server.config import AppConfig, LoggingConfig, ServerConfig, TvdbConfig
+from tvdb_mcp_server.config import AppConfig, CacheConfig, LoggingConfig, ServerConfig, TvdbConfig
 
 OUTPUT_DIR = "tmp_test_output"
 errors = []
@@ -32,12 +32,12 @@ calls = 0
 file_num = 0
 
 # IDs to discover at runtime
-reacher_series_id = None
-reacher_season_id = None
-reacher_episode_id = None
-reacher_person_id = None
-reacher_artwork_id = None
-matrix_movie_id = None
+reacher_series_id: int | None = None
+reacher_season_id: int | None = None
+reacher_episode_id: int | None = None
+reacher_person_id: int | None = None
+reacher_artwork_id: int | None = None
+matrix_movie_id: int | None = None
 
 
 def next_file_num() -> int:
@@ -84,6 +84,7 @@ async def run_tests() -> int:
         server=ServerConfig(host="localhost", port=8000),
         logging=LoggingConfig(level="INFO"),
         tvdb=TvdbConfig(api_key=api_key, result_language="eng"),
+        cache=CacheConfig(),
     )
     tools.init_tools(config)
 
@@ -99,10 +100,10 @@ async def run_tests() -> int:
     print(f"Output directory: {OUTPUT_DIR}")
     print("=" * 60)
 
-    def strip_id_prefix(id_str: str) -> str:
-        """Strip type prefix from ID (e.g. 'series-366924' -> '366924')."""
+    def strip_id_prefix(id_str: str) -> int:
+        """Strip type prefix from ID (e.g. 'series-366924' -> 366924)."""
         parts = str(id_str).split("-")
-        return parts[-1]
+        return int(parts[-1])
 
     # 1. Search for Reacher to get series ID
     print("\nSearching for Reacher...")
