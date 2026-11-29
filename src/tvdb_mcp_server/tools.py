@@ -1,7 +1,7 @@
 """MCP tool implementations for tvdb-mcp."""
 
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from tvdb_mcp_server.config import AppConfig
 from tvdb_mcp_server.rate_limiter import tvdb_rate_limiter
@@ -43,7 +43,7 @@ async def tvdb_get_movie(
     include_characters: bool = False,
     include_artworks: bool = False,
     include_trailers: bool = False,
-    include_lists: str = "none",
+    include_lists: Literal["none", "all", "official"] = "none",
     include_tags: bool = False,
     include_content_ratings: bool = False,
     include_remote_ids: bool = False,
@@ -115,7 +115,7 @@ async def tvdb_get_movie_by_slug(slug: str) -> dict[str, Any]:
 
 async def tvdb_search(
     query: str,
-    type: str | None = None,
+    type: Literal["series", "movie", "person", "company"] | None = None,
     year: int | None = None,
     offset: int = 0,
     limit: int = 10,
@@ -177,7 +177,8 @@ async def tvdb_search(
 
 async def tvdb_get_series_episodes(
     series_id: int,
-    season_type: str | None = None,
+    season_type: Literal["default", "official", "dvd", "absolute", "alternate", "regional", "altdvd", "alttwo"]
+    | None = None,
     page: int = 0,
     lang: str | None = None,
 ) -> dict[str, Any]:
@@ -192,11 +193,10 @@ async def tvdb_get_series_episodes(
     Args:
         series_id: Numeric TVDB series ID.
         season_type: Season ordering. Omit to use TVDB's default ordering.
-            Valid values: default, aired, dvd, digital, streaming, absolute,
-            alternate, regional. Only specify if you need a non-default
-            ordering — "default" works reliably, but other values (aired,
-            streaming, digital, alternate) may return empty results for
-            some series.
+            Valid values: default, official, dvd, absolute, alternate, regional,
+            altdvd, alttwo. Only specify if you need a non-default ordering —
+            "default" and "official" work reliably for most series; other values
+            (altdvd, alttwo) may return empty results for some series.
         page: Page number for pagination (default 0).
         lang: 3-character ISO 639-2 language code (e.g. "eng").
 
@@ -224,7 +224,7 @@ async def tvdb_get_series(
     series_id: int,
     include_characters: bool = False,
     include_artworks: bool = False,
-    include_lists: str = "none",
+    include_lists: Literal["none", "all", "official"] = "none",
     include_tags: bool = False,
     include_content_ratings: bool = False,
     include_remote_ids: bool = False,

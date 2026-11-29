@@ -8,7 +8,7 @@ the cache without additional API requests.
 
 import copy
 import logging
-from typing import Any
+from typing import Any, Literal
 
 import tvdb_v4_official
 
@@ -195,7 +195,7 @@ class TvdbClient:
         include_characters: bool = False,
         include_artworks: bool = False,
         include_trailers: bool = False,
-        include_lists: str = "none",
+        include_lists: Literal["none", "all", "official"] = "none",
         include_tags: bool = False,
         include_content_ratings: bool = False,
         include_remote_ids: bool = True,
@@ -282,7 +282,7 @@ class TvdbClient:
         series_id: int,
         include_characters: bool = False,
         include_artworks: bool = False,
-        include_lists: str = "none",
+        include_lists: Literal["none", "all", "official"] = "none",
         include_tags: bool = False,
         include_content_ratings: bool = False,
         include_remote_ids: bool = True,
@@ -345,7 +345,8 @@ class TvdbClient:
     async def get_series_episodes(
         self,
         series_id: int,
-        season_type: str | None = None,
+        season_type: Literal["default", "official", "dvd", "absolute", "alternate", "regional", "altdvd", "alttwo"]
+        | None = None,
         page: int = 0,
         lang: str | None = None,
     ) -> dict:
@@ -599,7 +600,7 @@ class TvdbClient:
     async def search(
         self,
         query: str,
-        type_: str | None = None,
+        type_: Literal["series", "movie", "person", "company"] | None = None,
         year: int | None = None,
         offset: int = 0,
         limit: int = 10,
