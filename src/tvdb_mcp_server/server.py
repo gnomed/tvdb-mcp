@@ -69,6 +69,10 @@ def main() -> None:
 
     config = load_config(args.config)
     logger = make_logger(config.logging.level)
+
+    # Configure cache from config
+    tvdb_cache.configure(max_size_bytes=config.cache.max_size_bytes)
+
     init_tools(config)
 
     logger.info(

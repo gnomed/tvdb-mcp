@@ -35,12 +35,25 @@ class TvdbConfig:
 
 
 @dataclass
+class CacheConfig:
+    """In-memory cache settings."""
+
+    max_size_mb: int = 250
+
+    @property
+    def max_size_bytes(self) -> int:
+        """Return max size in bytes."""
+        return self.max_size_mb * 1024 * 1024
+
+
+@dataclass
 class AppConfig:
     """Top-level application configuration, parsed from a TOML file."""
 
     server: ServerConfig
     logging: LoggingConfig
     tvdb: TvdbConfig
+    cache: CacheConfig
 
 
 def load_config(path: Path = Path("config.toml")) -> AppConfig:
@@ -74,4 +87,11 @@ def load_config(path: Path = Path("config.toml")) -> AppConfig:
         pin=tvdb_raw.get("pin"),
         result_language=tvdb_raw.get("result_language"),
     )
-    return AppConfig(server=server, logging=logging, tvdb=tvdb)
+
+    # Cache config is optional
+    cache_raw = raw.get("cache", {})
+    cache = CacheConfig(
+        max_size_mb=int(cache_raw.get("max_size_mb", 250)),
+    )
+
+    return AppConfig(server=server, logging=logging, tvdb=tvdb, cache=cache)

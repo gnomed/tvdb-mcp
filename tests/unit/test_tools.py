@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from tvdb_mcp_server.config import AppConfig, LoggingConfig, ServerConfig, TvdbConfig
+from tvdb_mcp_server.config import AppConfig, CacheConfig, LoggingConfig, ServerConfig, TvdbConfig
 from tvdb_mcp_server.tools import (
     init_tools,
     tvdb_get_artwork,
@@ -67,6 +67,7 @@ def make_config() -> AppConfig:
         server=ServerConfig(host="localhost", port=8080),
         logging=LoggingConfig(level="info"),
         tvdb=TvdbConfig(api_key="test-key", pin=None),
+        cache=CacheConfig(max_size_mb=250),
     )
 
 

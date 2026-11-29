@@ -5,6 +5,11 @@ port = 8080
 [logging]
 level = "info"
 
+[cache]
+# Maximum cache size in megabytes. The cache evicts least recently used entries
+# when full. Defaults to 250 MB if not set.
+# max_size_mb = 500
+
 [tvdb]
 api_key = "YOUR_API_KEY"
 # Optional: subscriber PIN for extended access

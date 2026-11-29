@@ -128,6 +128,12 @@ api_key = "YOUR_API_KEY"
 |---|---|---|
 | `level` | `"info"` | Log verbosity. One of: `trace`, `debug`, `info`, `warning`, `error`, `critical`. |
 
+### [cache]
+
+| Key | Default | Description |
+|---|---|---|
+| `max_size_mb` | `250` | Maximum cache size in megabytes. The cache evicts least recently used entries when full. |
+
 ### [tvdb]
 
 | Key | Default | Description |
