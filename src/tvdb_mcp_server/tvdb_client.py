@@ -4,10 +4,16 @@ Includes an in-memory TTL cache for API responses. All extended methods
 always request the full API response (short=False) and cache it, so that
 subsequent calls with different include_* parameters can be served from
 the cache without additional API requests.
+
+Note on defaults: Client methods default most include_* params to True so
+that calling them directly returns the full record. The MCP tool layer
+(tools.py) uses an `include` list that defaults to empty, so agents get
+minimal responses unless they explicitly ask for more.
 """
 
 import copy
 import logging
+from collections.abc import Callable
 from typing import Any, Literal
 
 import tvdb_v4_official
@@ -38,6 +44,11 @@ class TvdbClient:
         self._tvdb = tvdb_v4_official.TVDB(api_key, pin or "")
         self._rate_limiter = rate_limiter
         self._result_language = result_language
+
+    @property
+    def _meta(self) -> str | None:
+        """Return the meta param for API calls (translations if language set)."""
+        return "translations" if self._result_language is not None else None
 
     # ------------------------------------------------------------------
     # Translation and filtering helpers
@@ -186,6 +197,41 @@ class TvdbClient:
         return data
 
     # ------------------------------------------------------------------
+    # Extended fetch helper
+    # ------------------------------------------------------------------
+
+    async def _fetch_extended(
+        self,
+        cache_key: str,
+        fetch_fn: Callable[[], Any],
+        **filter_params,
+    ) -> dict:
+        """Fetch an extended record with caching and include filtering.
+
+        Handles the common pattern for all extended endpoints:
+        1. Check cache (serve filtered copy on hit)
+        2. On miss: rate-limit, call API, translate/strip, cache
+        3. Apply include filters and return a filtered copy
+
+        Args:
+            cache_key: Unique cache key for this entity.
+            fetch_fn: Zero-arg callable that performs the API call.
+            **filter_params: Keyword args passed to _apply_include_filters.
+        """
+        cached = tvdb_cache.get(cache_key)
+        if cached is not None:
+            result = copy.deepcopy(cached)
+        else:
+            async with self._rate_limiter:
+                raw = fetch_fn()
+            result = self._translate_and_strip(raw)
+            tvdb_cache.set(cache_key, result)
+            result = copy.deepcopy(result)
+
+        self._apply_include_filters(result, **filter_params)
+        return result
+
+    # ------------------------------------------------------------------
     # Movie endpoints
     # ------------------------------------------------------------------
 
@@ -209,40 +255,9 @@ class TvdbClient:
         include_* parameter combinations for the same movie are served
         from the same cache entry.
         """
-        cache_key = f"movie:{movie_id}"
-        meta = "translations" if self._result_language is not None else None
-
-        cached = tvdb_cache.get(cache_key)
-        if cached is not None:
-            result = copy.deepcopy(cached)
-            self._apply_include_filters(
-                result,
-                include_tags=include_tags,
-                include_content_ratings=include_content_ratings,
-                include_remote_ids=include_remote_ids,
-                include_companies=include_companies,
-                include_awards=include_awards,
-                include_characters=include_characters,
-                include_biographies=False,
-                include_artworks=include_artworks,
-                include_trailers=include_trailers,
-                include_episodes=False,
-                include_lists=include_lists,
-                include_seasons="none",
-                include_releases=include_releases,
-            )
-            return result
-
-        # Cache miss — call API
-        async with self._rate_limiter:
-            result = self._tvdb.get_movie_extended(movie_id, short=False, meta=meta)
-
-        result = self._translate_and_strip(result)
-        tvdb_cache.set(cache_key, result)
-
-        # Apply filters and return
-        return self._apply_include_filters(
-            copy.deepcopy(result),
+        return await self._fetch_extended(
+            f"movie:{movie_id}",
+            lambda: self._tvdb.get_movie_extended(movie_id, short=False, meta=self._meta),
             include_tags=include_tags,
             include_content_ratings=include_content_ratings,
             include_remote_ids=include_remote_ids,
@@ -296,38 +311,9 @@ class TvdbClient:
         include_* parameter combinations for the same series are served
         from the same cache entry.
         """
-        cache_key = f"series:{series_id}"
-        meta = "translations" if self._result_language is not None else None
-
-        cached = tvdb_cache.get(cache_key)
-        if cached is not None:
-            result = copy.deepcopy(cached)
-            self._apply_include_filters(
-                result,
-                include_tags=include_tags,
-                include_content_ratings=include_content_ratings,
-                include_remote_ids=include_remote_ids,
-                include_companies=include_companies,
-                include_awards=False,
-                include_characters=include_characters,
-                include_biographies=False,
-                include_artworks=include_artworks,
-                include_trailers=include_trailers,
-                include_episodes=False,
-                include_lists=include_lists,
-                include_seasons=include_seasons,
-            )
-            return result
-
-        # Cache miss — call API
-        async with self._rate_limiter:
-            result = self._tvdb.get_series_extended(series_id, short=False, meta=meta)
-
-        result = self._translate_and_strip(result)
-        tvdb_cache.set(cache_key, result)
-
-        return self._apply_include_filters(
-            copy.deepcopy(result),
+        return await self._fetch_extended(
+            f"series:{series_id}",
+            lambda: self._tvdb.get_series_extended(series_id, short=False, meta=self._meta),
             include_tags=include_tags,
             include_content_ratings=include_content_ratings,
             include_remote_ids=include_remote_ids,
@@ -404,38 +390,9 @@ class TvdbClient:
         include_tags: bool = True,
     ) -> dict:
         """Fetch a season extended record by ID."""
-        cache_key = f"season:{season_id}"
-        meta = "translations" if self._result_language is not None else None
-
-        cached = tvdb_cache.get(cache_key)
-        if cached is not None:
-            result = copy.deepcopy(cached)
-            self._apply_include_filters(
-                result,
-                include_tags=include_tags,
-                include_content_ratings=False,
-                include_remote_ids=False,
-                include_companies=include_companies,
-                include_awards=False,
-                include_characters=False,
-                include_biographies=False,
-                include_artworks=include_artworks,
-                include_trailers=include_trailers,
-                include_episodes=include_episodes,
-                include_lists="none",
-                include_seasons="none",
-            )
-            return result
-
-        # Cache miss — call API
-        async with self._rate_limiter:
-            result = self._tvdb.get_season_extended(season_id, meta=meta)
-
-        result = self._translate_and_strip(result)
-        tvdb_cache.set(cache_key, result)
-
-        return self._apply_include_filters(
-            copy.deepcopy(result),
+        return await self._fetch_extended(
+            f"season:{season_id}",
+            lambda: self._tvdb.get_season_extended(season_id, meta=self._meta),
             include_tags=include_tags,
             include_content_ratings=False,
             include_remote_ids=False,
@@ -462,9 +419,8 @@ class TvdbClient:
         if cached is not None:
             return copy.deepcopy(cached)
 
-        meta = "translations" if self._result_language is not None else None
         async with self._rate_limiter:
-            result = self._tvdb.get_artwork_extended(artwork_id, meta=meta)
+            result = self._tvdb.get_artwork_extended(artwork_id, meta=self._meta)
 
         result = self._translate_and_strip(result)
         tvdb_cache.set(cache_key, result)
@@ -487,38 +443,9 @@ class TvdbClient:
         include_trailers: bool = False,
     ) -> dict:
         """Fetch an episode extended record by ID."""
-        cache_key = f"episode:{episode_id}"
-        meta = "translations" if self._result_language is not None else None
-
-        cached = tvdb_cache.get(cache_key)
-        if cached is not None:
-            result = copy.deepcopy(cached)
-            self._apply_include_filters(
-                result,
-                include_tags=include_tags,
-                include_content_ratings=include_content_ratings,
-                include_remote_ids=include_remote_ids,
-                include_companies=include_companies,
-                include_awards=include_awards,
-                include_characters=include_characters,
-                include_biographies=False,
-                include_artworks=False,
-                include_trailers=include_trailers,
-                include_episodes=False,
-                include_lists="none",
-                include_seasons="all" if include_seasons else "none",
-            )
-            return result
-
-        # Cache miss — call API
-        async with self._rate_limiter:
-            result = self._tvdb.get_episode_extended(episode_id, meta=meta)
-
-        result = self._translate_and_strip(result)
-        tvdb_cache.set(cache_key, result)
-
-        return self._apply_include_filters(
-            copy.deepcopy(result),
+        return await self._fetch_extended(
+            f"episode:{episode_id}",
+            lambda: self._tvdb.get_episode_extended(episode_id, meta=self._meta),
             include_tags=include_tags,
             include_content_ratings=include_content_ratings,
             include_remote_ids=include_remote_ids,
@@ -547,38 +474,9 @@ class TvdbClient:
         include_tags: bool = True,
     ) -> dict:
         """Fetch a person extended record by ID."""
-        cache_key = f"person:{person_id}"
-        meta = "translations" if self._result_language is not None else None
-
-        cached = tvdb_cache.get(cache_key)
-        if cached is not None:
-            result = copy.deepcopy(cached)
-            self._apply_include_filters(
-                result,
-                include_tags=include_tags,
-                include_content_ratings=False,
-                include_remote_ids=include_remote_ids,
-                include_companies=False,
-                include_awards=include_awards,
-                include_characters=include_characters,
-                include_biographies=include_biographies,
-                include_artworks=False,
-                include_trailers=False,
-                include_episodes=False,
-                include_lists="none",
-                include_seasons="none",
-            )
-            return result
-
-        # Cache miss — call API
-        async with self._rate_limiter:
-            result = self._tvdb.get_person_extended(person_id, meta=meta)
-
-        result = self._translate_and_strip(result)
-        tvdb_cache.set(cache_key, result)
-
-        return self._apply_include_filters(
-            copy.deepcopy(result),
+        return await self._fetch_extended(
+            f"person:{person_id}",
+            lambda: self._tvdb.get_person_extended(person_id, meta=self._meta),
             include_tags=include_tags,
             include_content_ratings=False,
             include_remote_ids=include_remote_ids,

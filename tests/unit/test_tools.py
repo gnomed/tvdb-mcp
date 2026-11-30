@@ -85,21 +85,21 @@ def patched_tools(mock_client):
 
 
 # ======================================================================
-# tvdb_get_movie_extended
+# tvdb_get_movie
 # ======================================================================
 
 
 @pytest.mark.asyncio
-async def test_get_movie_extended_defaults(patched_tools) -> None:
-    """tvdb_get_movie_extended uses default include_ params."""
+async def test_get_movie_defaults(patched_tools) -> None:
+    """tvdb_get_movie with no include list passes all booleans as False."""
     await tvdb_get_movie(1000)
 
     patched_tools.get_movie_extended.assert_called_once_with(
         1000,
+        include_lists="none",
         include_characters=False,
         include_artworks=False,
         include_trailers=False,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
@@ -110,16 +110,16 @@ async def test_get_movie_extended_defaults(patched_tools) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_movie_extended_characters_only(patched_tools) -> None:
-    """tvdb_get_movie_extended passes include_characters=True."""
-    await tvdb_get_movie(1000, include_characters=True)
+async def test_get_movie_include_characters(patched_tools) -> None:
+    """tvdb_get_movie with include=['characters'] sets only that flag."""
+    await tvdb_get_movie(1000, include=["characters"])
 
     patched_tools.get_movie_extended.assert_called_once_with(
         1000,
+        include_lists="none",
         include_characters=True,
         include_artworks=False,
         include_trailers=False,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
@@ -130,61 +130,16 @@ async def test_get_movie_extended_characters_only(patched_tools) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_movie_extended_artworks_only(patched_tools) -> None:
-    """tvdb_get_movie_extended passes include_artworks=True."""
-    await tvdb_get_movie(1000, include_artworks=True)
+async def test_get_movie_include_multiple(patched_tools) -> None:
+    """tvdb_get_movie with multiple include values sets matching flags."""
+    await tvdb_get_movie(1000, include=["characters", "artworks", "trailers"])
 
     patched_tools.get_movie_extended.assert_called_once_with(
         1000,
-        include_characters=False,
-        include_artworks=True,
-        include_trailers=False,
         include_lists="none",
-        include_tags=False,
-        include_content_ratings=False,
-        include_remote_ids=False,
-        include_companies=False,
-        include_awards=False,
-        include_releases=False,
-    )
-
-
-@pytest.mark.asyncio
-async def test_get_movie_extended_trailers_only(patched_tools) -> None:
-    """tvdb_get_movie_extended passes include_trailers=True."""
-    await tvdb_get_movie(1000, include_trailers=True)
-
-    patched_tools.get_movie_extended.assert_called_once_with(
-        1000,
-        include_characters=False,
-        include_artworks=False,
-        include_trailers=True,
-        include_lists="none",
-        include_tags=False,
-        include_content_ratings=False,
-        include_remote_ids=False,
-        include_companies=False,
-        include_awards=False,
-        include_releases=False,
-    )
-
-
-@pytest.mark.asyncio
-async def test_get_movie_extended_all(patched_tools) -> None:
-    """tvdb_get_movie_extended passes all include_ params as True."""
-    await tvdb_get_movie(
-        1000,
         include_characters=True,
         include_artworks=True,
         include_trailers=True,
-    )
-
-    patched_tools.get_movie_extended.assert_called_once_with(
-        1000,
-        include_characters=True,
-        include_artworks=True,
-        include_trailers=True,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
@@ -195,36 +150,16 @@ async def test_get_movie_extended_all(patched_tools) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_movie_extended_awards_param(patched_tools) -> None:
-    """tvdb_get_movie_extended passes include_awards."""
-    await tvdb_get_movie(1000, include_awards=False)
+async def test_get_movie_include_lists(patched_tools) -> None:
+    """tvdb_get_movie passes include_lists separately."""
+    await tvdb_get_movie(1000, include_lists="all")
 
     patched_tools.get_movie_extended.assert_called_once_with(
         1000,
+        include_lists="all",
         include_characters=False,
         include_artworks=False,
         include_trailers=False,
-        include_lists="none",
-        include_tags=False,
-        include_content_ratings=False,
-        include_remote_ids=False,
-        include_companies=False,
-        include_awards=False,
-        include_releases=False,
-    )
-
-
-@pytest.mark.asyncio
-async def test_get_movie_extended_releases_param(patched_tools) -> None:
-    """tvdb_get_movie_extended passes include_releases."""
-    await tvdb_get_movie(1000, include_releases=False)
-
-    patched_tools.get_movie_extended.assert_called_once_with(
-        1000,
-        include_characters=False,
-        include_artworks=False,
-        include_trailers=False,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
@@ -324,102 +259,83 @@ async def test_episodes_all_params(patched_tools) -> None:
 
 
 # ======================================================================
-# tvdb_get_series_extended
+# tvdb_get_series
 # ======================================================================
 
 
 @pytest.mark.asyncio
-async def test_get_series_extended_defaults(patched_tools) -> None:
-    """tvdb_get_series_extended uses default include_ params."""
+async def test_get_series_defaults(patched_tools) -> None:
+    """tvdb_get_series with no include list passes all booleans as False."""
     await tvdb_get_series(78804)
 
     patched_tools.get_series_extended.assert_called_once_with(
         78804,
+        include_lists="none",
+        include_seasons="none",
         include_characters=False,
         include_artworks=False,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
-        include_seasons="none",
         include_companies=False,
         include_trailers=False,
     )
 
 
 @pytest.mark.asyncio
-async def test_get_series_extended_characters_only(patched_tools) -> None:
-    """tvdb_get_series_extended passes include_characters=True."""
-    await tvdb_get_series(78804, include_characters=True)
+async def test_get_series_include_characters(patched_tools) -> None:
+    """tvdb_get_series with include=['characters'] sets only that flag."""
+    await tvdb_get_series(78804, include=["characters"])
 
     patched_tools.get_series_extended.assert_called_once_with(
         78804,
+        include_lists="none",
+        include_seasons="none",
         include_characters=True,
         include_artworks=False,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
-        include_seasons="none",
         include_companies=False,
         include_trailers=False,
     )
 
 
 @pytest.mark.asyncio
-async def test_get_series_extended_artworks_only(patched_tools) -> None:
-    """tvdb_get_series_extended passes include_artworks=True."""
-    await tvdb_get_series(78804, include_artworks=True)
+async def test_get_series_include_multiple(patched_tools) -> None:
+    """tvdb_get_series with multiple include values sets matching flags."""
+    await tvdb_get_series(78804, include=["characters", "artworks"])
 
     patched_tools.get_series_extended.assert_called_once_with(
         78804,
-        include_characters=False,
-        include_artworks=True,
         include_lists="none",
-        include_tags=False,
-        include_content_ratings=False,
-        include_remote_ids=False,
         include_seasons="none",
-        include_companies=False,
-        include_trailers=False,
-    )
-
-
-@pytest.mark.asyncio
-async def test_get_series_extended_both(patched_tools) -> None:
-    """tvdb_get_series_extended passes both include_ params as True."""
-    await tvdb_get_series(78804, include_characters=True, include_artworks=True)
-
-    patched_tools.get_series_extended.assert_called_once_with(
-        78804,
         include_characters=True,
         include_artworks=True,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
-        include_seasons="none",
         include_companies=False,
         include_trailers=False,
     )
 
 
 @pytest.mark.asyncio
-async def test_get_series_extended_trailers_param(patched_tools) -> None:
-    """tvdb_get_series_extended passes include_trailers."""
-    await tvdb_get_series(78804, include_trailers=True)
+async def test_get_series_include_seasons(patched_tools) -> None:
+    """tvdb_get_series passes include_seasons separately."""
+    await tvdb_get_series(78804, include_seasons="all")
 
     patched_tools.get_series_extended.assert_called_once_with(
         78804,
+        include_lists="none",
+        include_seasons="all",
         include_characters=False,
         include_artworks=False,
-        include_lists="none",
         include_tags=False,
         include_content_ratings=False,
         include_remote_ids=False,
-        include_seasons="none",
         include_companies=False,
-        include_trailers=True,
+        include_trailers=False,
     )
 
 
@@ -438,13 +354,13 @@ async def test_get_series_by_slug(patched_tools) -> None:
 
 
 # ======================================================================
-# tvdb_get_season_extended
+# tvdb_get_season
 # ======================================================================
 
 
 @pytest.mark.asyncio
-async def test_get_season_extended(patched_tools) -> None:
-    """tvdb_get_season_extended calls client.get_season_extended with defaults."""
+async def test_get_season_defaults(patched_tools) -> None:
+    """tvdb_get_season with no include list passes all booleans as False."""
     result = await tvdb_get_season(12345)
 
     patched_tools.get_season_extended.assert_called_once_with(
@@ -459,35 +375,28 @@ async def test_get_season_extended(patched_tools) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_season_extended_custom_params(patched_tools) -> None:
-    """tvdb_get_season_extended passes custom include_ params."""
-    await tvdb_get_season(
-        12345,
-        include_artworks=True,
-        include_companies=False,
-        include_episodes=False,
-        include_trailers=True,
-        include_tags=False,
-    )
+async def test_get_season_include(patched_tools) -> None:
+    """tvdb_get_season with include list sets matching flags."""
+    await tvdb_get_season(12345, include=["artworks", "episodes"])
 
     patched_tools.get_season_extended.assert_called_once_with(
         12345,
         include_artworks=True,
         include_companies=False,
-        include_episodes=False,
-        include_trailers=True,
+        include_episodes=True,
+        include_trailers=False,
         include_tags=False,
     )
 
 
 # ======================================================================
-# tvdb_get_artwork_extended
+# tvdb_get_artwork
 # ======================================================================
 
 
 @pytest.mark.asyncio
-async def test_get_artwork_extended(patched_tools) -> None:
-    """tvdb_get_artwork_extended calls client.get_artwork_extended."""
+async def test_get_artwork(patched_tools) -> None:
+    """tvdb_get_artwork calls client.get_artwork_extended."""
     result = await tvdb_get_artwork(67890)
 
     patched_tools.get_artwork_extended.assert_called_once_with(67890)
@@ -495,13 +404,13 @@ async def test_get_artwork_extended(patched_tools) -> None:
 
 
 # ======================================================================
-# tvdb_get_episode_extended
+# tvdb_get_episode
 # ======================================================================
 
 
 @pytest.mark.asyncio
-async def test_get_episode_extended(patched_tools) -> None:
-    """tvdb_get_episode_extended calls client.get_episode_extended with defaults."""
+async def test_get_episode_defaults(patched_tools) -> None:
+    """tvdb_get_episode with no include list passes all booleans as False."""
     result = await tvdb_get_episode(11111)
 
     patched_tools.get_episode_extended.assert_called_once_with(
@@ -519,19 +428,9 @@ async def test_get_episode_extended(patched_tools) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_episode_extended_custom_params(patched_tools) -> None:
-    """tvdb_get_episode_extended passes custom include_ params."""
-    await tvdb_get_episode(
-        11111,
-        include_awards=False,
-        include_characters=False,
-        include_companies=False,
-        include_seasons=False,
-        include_content_ratings=True,
-        include_remote_ids=False,
-        include_tags=False,
-        include_trailers=True,
-    )
+async def test_get_episode_include(patched_tools) -> None:
+    """tvdb_get_episode with include list sets matching flags."""
+    await tvdb_get_episode(11111, include=["content_ratings", "trailers"])
 
     patched_tools.get_episode_extended.assert_called_once_with(
         11111,
@@ -547,13 +446,13 @@ async def test_get_episode_extended_custom_params(patched_tools) -> None:
 
 
 # ======================================================================
-# tvdb_get_person_extended
+# tvdb_get_person
 # ======================================================================
 
 
 @pytest.mark.asyncio
-async def test_get_person_extended(patched_tools) -> None:
-    """tvdb_get_person_extended calls client.get_person_extended with defaults."""
+async def test_get_person_defaults(patched_tools) -> None:
+    """tvdb_get_person with no include list passes all booleans as False."""
     result = await tvdb_get_person(22222)
 
     patched_tools.get_person_extended.assert_called_once_with(
@@ -568,22 +467,15 @@ async def test_get_person_extended(patched_tools) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_person_extended_custom_params(patched_tools) -> None:
-    """tvdb_get_person_extended passes custom include_ params."""
-    await tvdb_get_person(
-        22222,
-        include_awards=False,
-        include_characters=False,
-        include_biographies=False,
-        include_remote_ids=False,
-        include_tags=False,
-    )
+async def test_get_person_include(patched_tools) -> None:
+    """tvdb_get_person with include list sets matching flags."""
+    await tvdb_get_person(22222, include=["awards", "biographies"])
 
     patched_tools.get_person_extended.assert_called_once_with(
         22222,
-        include_awards=False,
+        include_awards=True,
         include_characters=False,
-        include_biographies=False,
+        include_biographies=True,
         include_remote_ids=False,
         include_tags=False,
     )
@@ -631,8 +523,8 @@ async def test_episodes_raises_without_init() -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_series_extended_raises_without_init() -> None:
-    """tvdb_get_series_extended raises RuntimeError if init_tools() not called."""
+async def test_get_series_raises_without_init() -> None:
+    """tvdb_get_series raises RuntimeError if init_tools() not called."""
     with patch("tvdb_mcp_server.tools._client", None):
         with pytest.raises(RuntimeError, match="init_tools"):
             await tvdb_get_series(78804)
@@ -647,45 +539,40 @@ async def test_get_series_by_slug_raises_without_init() -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_season_extended_raises_without_init() -> None:
-    """tvdb_get_season_extended raises RuntimeError if init_tools() not called."""
+async def test_get_season_raises_without_init() -> None:
+    """tvdb_get_season raises RuntimeError if init_tools() not called."""
     with patch("tvdb_mcp_server.tools._client", None):
         with pytest.raises(RuntimeError, match="init_tools"):
             await tvdb_get_season(12345)
 
 
 @pytest.mark.asyncio
-async def test_get_artwork_extended_raises_without_init() -> None:
-    """tvdb_get_artwork_extended raises RuntimeError if init_tools() not called."""
+async def test_get_artwork_raises_without_init() -> None:
+    """tvdb_get_artwork raises RuntimeError if init_tools() not called."""
     with patch("tvdb_mcp_server.tools._client", None):
         with pytest.raises(RuntimeError, match="init_tools"):
             await tvdb_get_artwork(67890)
 
 
 @pytest.mark.asyncio
-async def test_get_episode_extended_raises_without_init() -> None:
-    """tvdb_get_episode_extended raises RuntimeError if init_tools() not called."""
+async def test_get_episode_raises_without_init() -> None:
+    """tvdb_get_episode raises RuntimeError if init_tools() not called."""
     with patch("tvdb_mcp_server.tools._client", None):
         with pytest.raises(RuntimeError, match="init_tools"):
             await tvdb_get_episode(11111)
 
 
 @pytest.mark.asyncio
-async def test_get_person_extended_raises_without_init() -> None:
-    """tvdb_get_person_extended raises RuntimeError if init_tools() not called."""
+async def test_get_person_raises_without_init() -> None:
+    """tvdb_get_person raises RuntimeError if init_tools() not called."""
     with patch("tvdb_mcp_server.tools._client", None):
         with pytest.raises(RuntimeError, match="init_tools"):
             await tvdb_get_person(22222)
 
 
-# ======================================================================
-# Error paths — movie tools without init
-# ======================================================================
-
-
 @pytest.mark.asyncio
-async def test_get_movie_extended_raises_without_init() -> None:
-    """tvdb_get_movie_extended raises RuntimeError if init_tools() not called."""
+async def test_get_movie_raises_without_init() -> None:
+    """tvdb_get_movie raises RuntimeError if init_tools() not called."""
     with patch("tvdb_mcp_server.tools._client", None):
         with pytest.raises(RuntimeError, match="init_tools"):
             await tvdb_get_movie(1000)

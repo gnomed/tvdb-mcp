@@ -10,6 +10,7 @@ or via the installed script::
 """
 
 import argparse
+import logging
 from pathlib import Path
 
 import fastmcp
@@ -17,7 +18,6 @@ from fastmcp.server.lifespan import lifespan
 
 from tvdb_mcp_server.cache import tvdb_cache
 from tvdb_mcp_server.config import load_config
-from tvdb_mcp_server.logging import make_logger
 from tvdb_mcp_server.tools import (
     init_tools,
     tvdb_get_artwork,
@@ -68,18 +68,19 @@ def main() -> None:
     args = parser.parse_args()
 
     config = load_config(args.config)
-    logger = make_logger(config.logging.level)
+
+    logging.basicConfig(
+        level=config.logging.level.upper(),
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    logger = logging.getLogger(__name__)
 
     # Configure cache from config
     tvdb_cache.configure(max_size_bytes=config.cache.max_size_bytes)
 
     init_tools(config)
 
-    logger.info(
-        "Starting tvdb-mcp",
-        host=config.server.host,
-        port=config.server.port,
-    )
+    logger.info("Starting tvdb-mcp on %s:%d", config.server.host, config.server.port)
 
     mcp.run(
         transport="streamable-http",

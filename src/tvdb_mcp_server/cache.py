@@ -12,6 +12,7 @@ entries until the cache is back under the limit.
 import asyncio
 import json
 import logging
+import sys
 import time
 from collections import OrderedDict
 from typing import Any
@@ -157,8 +158,6 @@ class TtlCache:
             serialized = json.dumps(value)
             return len(serialized.encode("utf-8"))
         except (TypeError, ValueError):
-            import sys
-
             return sys.getsizeof(value)
 
     def _evict_to_fit(self, needed: int) -> None:
@@ -188,7 +187,7 @@ class TtlCache:
         evicted = 0
         while target_size > 0 and self._entries:
             key = next(iter(self._entries))
-            _, value, size = self._entries[key]
+            _, _, size = self._entries[key]
             self._remove(key, size)
             target_size -= size
             evicted += 1

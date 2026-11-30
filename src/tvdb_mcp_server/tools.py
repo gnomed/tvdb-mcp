@@ -1,6 +1,7 @@
 """MCP tool implementations for tvdb-mcp."""
 
 import logging
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from tvdb_mcp_server.config import AppConfig
@@ -10,6 +11,54 @@ from tvdb_mcp_server.tvdb_client import TvdbClient
 _logger = logging.getLogger(__name__)
 
 _client: TvdbClient | None = None
+
+
+def _require_client() -> TvdbClient:
+    """Return the shared TVDB client, raising RuntimeError if not initialized."""
+    if _client is None:
+        raise RuntimeError("init_tools() must be called before using TVDB tools")
+    return _client
+
+
+def _parse_include(include: Sequence[str] | None, valid_fields: list[str]) -> dict[str, bool]:
+    """Convert an include list to a dict of include_<field> booleans."""
+    include_set = set(include or [])
+    return {f"include_{field}": field in include_set for field in valid_fields}
+
+
+# Valid include values for each entity type (order is deterministic for tests).
+MOVIE_INCLUDES = [
+    "characters",
+    "artworks",
+    "trailers",
+    "tags",
+    "content_ratings",
+    "remote_ids",
+    "companies",
+    "awards",
+    "releases",
+]
+SERIES_INCLUDES = [
+    "characters",
+    "artworks",
+    "tags",
+    "content_ratings",
+    "remote_ids",
+    "companies",
+    "trailers",
+]
+SEASON_INCLUDES = ["artworks", "companies", "episodes", "trailers", "tags"]
+EPISODE_INCLUDES = [
+    "awards",
+    "characters",
+    "companies",
+    "seasons",
+    "content_ratings",
+    "remote_ids",
+    "tags",
+    "trailers",
+]
+PERSON_INCLUDES = ["awards", "characters", "biographies", "remote_ids", "tags"]
 
 
 def init_tools(config: AppConfig) -> None:
@@ -40,57 +89,46 @@ def init_tools(config: AppConfig) -> None:
 
 async def tvdb_get_movie(
     movie_id: int,
-    include_characters: bool = False,
-    include_artworks: bool = False,
-    include_trailers: bool = False,
+    include: list[
+        Literal[
+            "characters",
+            "artworks",
+            "trailers",
+            "tags",
+            "content_ratings",
+            "remote_ids",
+            "companies",
+            "awards",
+            "releases",
+        ]
+    ]
+    | None = None,
     include_lists: Literal["none", "all", "official"] = "none",
-    include_tags: bool = False,
-    include_content_ratings: bool = False,
-    include_remote_ids: bool = False,
-    include_companies: bool = False,
-    include_awards: bool = False,
-    include_releases: bool = False,
 ) -> dict[str, Any]:
     """Fetch a movie extended record by its numeric TVDB ID.
 
-    The `characters`, `artworks`, `trailers`, `lists`, `tags`, `contentRatings`,
-    `remoteIds`, `companies`, `awards`, and `releases` arrays are only included
-    when the respective `include_*` parameter is True (or set to a non-"none" value).
+    Use the `include` list to request additional data arrays. Each entry
+    enables one array: "characters", "artworks", "trailers", "tags",
+    "content_ratings", "remote_ids", "companies", "awards", "releases".
 
-    TIP: The include_* options default to false and should be omitted to keep
-    responses small. Only set them to true if you need the additional data.
+    TIP: The include list defaults to empty to keep responses small.
+    Only add entries you need.
 
     Args:
         movie_id: Numeric TVDB movie ID.
-        include_characters: When True, includes the `characters` array.
-        include_artworks: When True, includes the `artworks` array.
-        include_trailers: When True, includes the `trailers` array.
+        include: Array of additional data to include. Valid values:
+            characters, artworks, trailers, tags, content_ratings,
+            remote_ids, companies, awards, releases.
         include_lists: Whether to include the `lists` array. One of:
             "none" (default), "all", or "official" (only official lists).
-        include_tags: When True, includes the `tags` array.
-        include_content_ratings: When True, includes the `contentRatings` array.
-        include_remote_ids: When True, includes the `remoteIds` array.
-        include_companies: When True, includes the `companies` map.
-        include_awards: When True, includes the `awards` array.
-        include_releases: When True, includes the `releases` array.
 
     Returns:
         Movie extended record with requested arrays.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_movie_extended(
+    return await _require_client().get_movie_extended(
         movie_id,
-        include_characters=include_characters,
-        include_artworks=include_artworks,
-        include_trailers=include_trailers,
         include_lists=include_lists,
-        include_tags=include_tags,
-        include_content_ratings=include_content_ratings,
-        include_remote_ids=include_remote_ids,
-        include_companies=include_companies,
-        include_awards=include_awards,
-        include_releases=include_releases,
+        **_parse_include(include, MOVIE_INCLUDES),
     )
 
 
@@ -103,9 +141,7 @@ async def tvdb_get_movie_by_slug(slug: str) -> dict[str, Any]:
     Returns:
         Unfiltered movie record.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_movie_by_slug(slug)
+    return await _require_client().get_movie_by_slug(slug)
 
 
 # ======================================================================
@@ -160,9 +196,7 @@ async def tvdb_search(
         Object with `results` (list of search results) and `pagination`
         (object with offset, limit, total_items, has_next).
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.search(
+    return await _require_client().search(
         query=query,
         type_=type,
         year=year,
@@ -186,8 +220,8 @@ async def tvdb_get_series_episodes(
 
     Returns ALL episodes for the series (paginated via `page`). No
     server-side season filtering — for a specific season's episodes,
-    use `tvdb_get_season` with `include_episodes=true` (get the season
-    ID from `tvdb_get_series` with `include_seasons=true`), or filter
+    use `tvdb_get_season` with "episodes" in include (get the season
+    ID from `tvdb_get_series` with "seasons" in include), or filter
     results client-side by `seasonNumber`.
 
     Args:
@@ -205,9 +239,7 @@ async def tvdb_get_series_episodes(
         The `pagination` object includes `page`, `page_size`, `total_items`,
         `has_next`, and `has_prev` to help with pagination.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_series_episodes(
+    return await _require_client().get_series_episodes(
         series_id=series_id,
         season_type=season_type,
         page=page,
@@ -222,55 +254,48 @@ async def tvdb_get_series_episodes(
 
 async def tvdb_get_series(
     series_id: int,
-    include_characters: bool = False,
-    include_artworks: bool = False,
+    include: list[
+        Literal[
+            "characters",
+            "artworks",
+            "tags",
+            "content_ratings",
+            "remote_ids",
+            "companies",
+            "trailers",
+        ]
+    ]
+    | None = None,
     include_lists: Literal["none", "all", "official"] = "none",
-    include_tags: bool = False,
-    include_content_ratings: bool = False,
-    include_remote_ids: bool = False,
     include_seasons: str = "none",
-    include_companies: bool = False,
-    include_trailers: bool = False,
 ) -> dict[str, Any]:
     """Fetch a series extended record by its numeric TVDB ID.
 
-    The `characters`, `artworks`, `lists`, `tags`, `contentRatings`, `remoteIds`,
-    `seasons`, `companies`, and `trailers` arrays are only included when the
-    respective `include_*` parameter is True (or set to a non-"none" value).
+    Use the `include` list to request additional data arrays. Each entry
+    enables one array: "characters", "artworks", "tags", "content_ratings",
+    "remote_ids", "companies", "trailers".
 
-    TIP: The include_* options default to false and should be omitted to keep
-    responses small. Only set them to true if you need the additional data.
+    TIP: The include list defaults to empty to keep responses small.
+    Only add entries you need.
 
     Args:
         series_id: Numeric TVDB series ID.
-        include_characters: When True, includes the `characters` array.
-        include_artworks: When True, includes the `artworks` array.
+        include: Array of additional data to include. Valid values:
+            characters, artworks, tags, content_ratings, remote_ids,
+            companies, trailers.
         include_lists: Whether to include the `lists` array. One of:
             "none" (default), "all", or "official" (only official lists).
-        include_tags: When True, includes the `tags` array.
-        include_content_ratings: When True, includes the `contentRatings` array.
-        include_remote_ids: When True, includes the `remoteIds` array.
         include_seasons: Whether to include the `seasons` array. One of:
             "none" (default), "all", or a season type string (e.g. "Aired Order").
-        include_companies: When True, includes the `companies` array.
-        include_trailers: When True, includes the `trailers` array.
 
     Returns:
         Series extended record with requested arrays.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_series_extended(
+    return await _require_client().get_series_extended(
         series_id,
-        include_characters=include_characters,
-        include_artworks=include_artworks,
         include_lists=include_lists,
-        include_tags=include_tags,
-        include_content_ratings=include_content_ratings,
-        include_remote_ids=include_remote_ids,
         include_seasons=include_seasons,
-        include_companies=include_companies,
-        include_trailers=include_trailers,
+        **_parse_include(include, SERIES_INCLUDES),
     )
 
 
@@ -283,9 +308,7 @@ async def tvdb_get_series_by_slug(slug: str) -> dict[str, Any]:
     Returns:
         Unfiltered series record.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_series_by_slug(slug)
+    return await _require_client().get_series_by_slug(slug)
 
 
 # ======================================================================
@@ -295,40 +318,27 @@ async def tvdb_get_series_by_slug(slug: str) -> dict[str, Any]:
 
 async def tvdb_get_season(
     season_id: int,
-    include_artworks: bool = False,
-    include_companies: bool = False,
-    include_episodes: bool = False,
-    include_trailers: bool = False,
-    include_tags: bool = False,
+    include: list[Literal["artworks", "companies", "episodes", "trailers", "tags"]] | None = None,
 ) -> dict[str, Any]:
     """Fetch a season extended record by its numeric TVDB ID.
 
-    The `artworks`, `companies`, `episodes`, `trailers`, and `tags` arrays are
-    only included when the respective `include_*` parameter is True.
+    Use the `include` list to request additional data arrays. Each entry
+    enables one array: "artworks", "companies", "episodes", "trailers", "tags".
 
-    TIP: The include_* options default to false and should be omitted to keep
-    responses small. Only set them to true if you need the additional data.
+    TIP: The include list defaults to empty to keep responses small.
+    Only add entries you need.
 
     Args:
         season_id: Numeric TVDB season ID.
-        include_artworks: When True, includes the `artworks` array.
-        include_companies: When True, includes the `companies` array.
-        include_episodes: When True, includes the `episodes` array.
-        include_trailers: When True, includes the `trailers` array.
-        include_tags: When True, includes the `tags` array.
+        include: Array of additional data to include. Valid values:
+            artworks, companies, episodes, trailers, tags.
 
     Returns:
         Season extended record with requested arrays.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_season_extended(
+    return await _require_client().get_season_extended(
         season_id,
-        include_artworks=include_artworks,
-        include_companies=include_companies,
-        include_episodes=include_episodes,
-        include_trailers=include_trailers,
-        include_tags=include_tags,
+        **_parse_include(include, SEASON_INCLUDES),
     )
 
 
@@ -348,9 +358,7 @@ async def tvdb_get_artwork(artwork_id: int) -> dict[str, Any]:
     Returns:
         Unfiltered artwork extended record.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_artwork_extended(artwork_id)
+    return await _require_client().get_artwork_extended(artwork_id)
 
 
 # ======================================================================
@@ -360,50 +368,41 @@ async def tvdb_get_artwork(artwork_id: int) -> dict[str, Any]:
 
 async def tvdb_get_episode(
     episode_id: int,
-    include_awards: bool = False,
-    include_characters: bool = False,
-    include_companies: bool = False,
-    include_seasons: bool = False,
-    include_content_ratings: bool = False,
-    include_remote_ids: bool = False,
-    include_tags: bool = False,
-    include_trailers: bool = False,
+    include: list[
+        Literal[
+            "awards",
+            "characters",
+            "companies",
+            "seasons",
+            "content_ratings",
+            "remote_ids",
+            "tags",
+            "trailers",
+        ]
+    ]
+    | None = None,
 ) -> dict[str, Any]:
     """Fetch an episode extended record by its numeric TVDB ID.
 
-    The `awards`, `characters`, `companies`, `seasons`, `contentRatings`,
-    `remoteIds`, `tags`, and `trailers` arrays are only included when the
-    respective `include_*` parameter is True.
+    Use the `include` list to request additional data arrays. Each entry
+    enables one array: "awards", "characters", "companies", "seasons",
+    "content_ratings", "remote_ids", "tags", "trailers".
 
-    TIP: The include_* options default to false and should be omitted to keep
-    responses small. Only set them to true if you need the additional data.
+    TIP: The include list defaults to empty to keep responses small.
+    Only add entries you need.
 
     Args:
         episode_id: Numeric TVDB episode ID.
-        include_awards: When True, includes the `awards` array.
-        include_characters: When True, includes the `characters` array.
-        include_companies: When True, includes the `companies` array.
-        include_seasons: When True, includes the `seasons` array.
-        include_content_ratings: When True, includes the `contentRatings` array.
-        include_remote_ids: When True, includes the `remoteIds` array.
-        include_tags: When True, includes the `tags` array.
-        include_trailers: When True, includes the `trailers` array.
+        include: Array of additional data to include. Valid values:
+            awards, characters, companies, seasons, content_ratings,
+            remote_ids, tags, trailers.
 
     Returns:
         Episode extended record with requested arrays.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_episode_extended(
+    return await _require_client().get_episode_extended(
         episode_id,
-        include_awards=include_awards,
-        include_characters=include_characters,
-        include_companies=include_companies,
-        include_seasons=include_seasons,
-        include_content_ratings=include_content_ratings,
-        include_remote_ids=include_remote_ids,
-        include_tags=include_tags,
-        include_trailers=include_trailers,
+        **_parse_include(include, EPISODE_INCLUDES),
     )
 
 
@@ -414,11 +413,7 @@ async def tvdb_get_episode(
 
 async def tvdb_get_person(
     person_id: int,
-    include_awards: bool = False,
-    include_characters: bool = False,
-    include_biographies: bool = False,
-    include_remote_ids: bool = False,
-    include_tags: bool = False,
+    include: list[Literal["awards", "characters", "biographies", "remote_ids", "tags"]] | None = None,
 ) -> dict[str, Any]:
     """Fetch a person extended record by their numeric TVDB ID.
 
@@ -426,30 +421,21 @@ async def tvdb_get_person(
     formatted ID returned by search results (e.g. "person-327579"). If you
     get a person ID from tvdb_search, strip the "person-" prefix first.
 
-    The `awards`, `characters`, `biographies`, `remoteIds`, and `tags` arrays
-    are only included when the respective `include_*` parameter is True.
+    Use the `include` list to request additional data arrays. Each entry
+    enables one array: "awards", "characters", "biographies", "remote_ids", "tags".
 
-    TIP: The include_* options default to false and should be omitted to keep
-    responses small. Only set them to true if you need the additional data.
+    TIP: The include list defaults to empty to keep responses small.
+    Only add entries you need.
 
     Args:
         person_id: Numeric TVDB person ID (e.g. 327579, not "person-327579").
-        include_awards: When True, includes the `awards` array.
-        include_characters: When True, includes the `characters` array.
-        include_biographies: When True, includes the `biographies` array.
-        include_remote_ids: When True, includes the `remoteIds` array.
-        include_tags: When True, includes the `tags` array.
+        include: Array of additional data to include. Valid values:
+            awards, characters, biographies, remote_ids, tags.
 
     Returns:
         Person extended record with requested arrays.
     """
-    if _client is None:
-        raise RuntimeError("init_tools() must be called before using TVDB tools")
-    return await _client.get_person_extended(
+    return await _require_client().get_person_extended(
         person_id,
-        include_awards=include_awards,
-        include_characters=include_characters,
-        include_biographies=include_biographies,
-        include_remote_ids=include_remote_ids,
-        include_tags=include_tags,
+        **_parse_include(include, PERSON_INCLUDES),
     )

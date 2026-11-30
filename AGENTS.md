@@ -44,7 +44,7 @@ uv run pytest tests/unit/
 
 ## Key quirks
 
-- Rate limiting: a single shared `tvdb_rate_limiter` (1 call/sec) in `rate_limiter.py` wraps every TVDB API call.
+- Rate limiting: a single shared `tvdb_rate_limiter` (10 calls/sec) in `rate_limiter.py` wraps every TVDB API call.
 - Extended methods (`get_movie_extended`, `get_series_extended`, etc.) always call the API with `short=False`, cache the full response, then strip unrequested arrays client-side (the API only supports all-or-nothing).
 - Extended client methods default all `include_*` params to `True` (newly-added API fields are returned until explicitly supported); the corresponding tool functions default them to `False` to keep responses small.
 - Config is TOML (`config.toml` by default, `--config <path>` to override). The `[tvdb]` section requires `api_key`; `pin` is optional.

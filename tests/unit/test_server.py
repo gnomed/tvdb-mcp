@@ -132,13 +132,15 @@ async def test_episodes_defaults() -> None:
 
 
 @pytest.mark.asyncio
-async def test_series_extended_defaults() -> None:
-    """tvdb_get_series_extended has correct default include_ params."""
+async def test_series_include_param() -> None:
+    """tvdb_get_series has an include list param defaulting to empty."""
     mcp = fastmcp.FastMCP("tvdb-mcp")
     register_tools(mcp, make_config())
 
     tools = await mcp.list_tools()
-    series_ext_tool = next(t for t in tools if t.name == "tvdb_get_series")
+    series_tool = next(t for t in tools if t.name == "tvdb_get_series")
 
-    assert series_ext_tool.parameters["properties"]["include_characters"]["default"] is False
-    assert series_ext_tool.parameters["properties"]["include_artworks"]["default"] is False
+    assert "include" in series_tool.parameters["properties"]
+    assert series_tool.parameters["properties"]["include"]["default"] is None
+    assert series_tool.parameters["properties"]["include_lists"]["default"] == "none"
+    assert series_tool.parameters["properties"]["include_seasons"]["default"] == "none"

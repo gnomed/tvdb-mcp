@@ -143,15 +143,9 @@ async def run_tests() -> int:
         "series_reacher_options_on",
         tools.tvdb_get_series,
         reacher_series_id,
-        include_characters=True,
-        include_artworks=True,
-        include_trailers=True,
+        include=["characters", "artworks", "trailers", "tags", "content_ratings", "remote_ids", "companies"],
         include_lists="all",
-        include_tags=True,
-        include_content_ratings=True,
-        include_remote_ids=True,
         include_seasons="all",
-        include_companies=True,
     )
 
     await run_tool("series_reacher_by_slug", tools.tvdb_get_series_by_slug, "reacher")
@@ -159,8 +153,7 @@ async def run_tests() -> int:
     # Extract season, episode, artwork, and person IDs from extended result
     extended = await tools.tvdb_get_series(
         reacher_series_id,
-        include_characters=True,
-        include_artworks=True,
+        include=["characters", "artworks"],
         include_seasons="all",
     )
     if extended:
@@ -193,11 +186,7 @@ async def run_tests() -> int:
             "season_reacher_options_on",
             tools.tvdb_get_season,
             reacher_season_id,
-            include_artworks=True,
-            include_companies=True,
-            include_episodes=True,
-            include_trailers=True,
-            include_tags=True,
+            include=["artworks", "companies", "episodes", "trailers", "tags"],
         )
 
     # 5. Episode tools
@@ -219,14 +208,16 @@ async def run_tests() -> int:
             "episode_reacher_options_on",
             tools.tvdb_get_episode,
             reacher_episode_id,
-            include_awards=True,
-            include_characters=True,
-            include_companies=True,
-            include_seasons=True,
-            include_content_ratings=True,
-            include_remote_ids=True,
-            include_tags=True,
-            include_trailers=True,
+            include=[
+                "awards",
+                "characters",
+                "companies",
+                "seasons",
+                "content_ratings",
+                "remote_ids",
+                "tags",
+                "trailers",
+            ],
         )
 
     # 6. Artwork tools
@@ -250,11 +241,7 @@ async def run_tests() -> int:
             "person_reacher_options_on",
             tools.tvdb_get_person,
             reacher_person_id,
-            include_awards=True,
-            include_characters=True,
-            include_biographies=True,
-            include_remote_ids=True,
-            include_tags=True,
+            include=["awards", "characters", "biographies", "remote_ids", "tags"],
         )
 
     # 8. Movie tools
@@ -268,16 +255,18 @@ async def run_tests() -> int:
         "movie_matrix_options_on",
         tools.tvdb_get_movie,
         matrix_movie_id,
-        include_characters=True,
-        include_artworks=True,
-        include_trailers=True,
+        include=[
+            "characters",
+            "artworks",
+            "trailers",
+            "tags",
+            "content_ratings",
+            "remote_ids",
+            "companies",
+            "awards",
+            "releases",
+        ],
         include_lists="all",
-        include_tags=True,
-        include_content_ratings=True,
-        include_remote_ids=True,
-        include_companies=True,
-        include_awards=True,
-        include_releases=True,
     )
     await run_tool("movie_matrix_by_slug", tools.tvdb_get_movie_by_slug, "the-matrix")
 

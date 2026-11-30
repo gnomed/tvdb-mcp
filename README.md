@@ -7,7 +7,7 @@ A [FastMCP](https://github.com/jlowin/fastmcp) server that exposes [TVDB](https:
 
 TVDB responses include a large amount of metadata which can cause context bloat in AI applications. This server includes features to address this problem:
 
-- The tools support optional `include_*` parameters (where applicable) that default to false, so only the data you explicitly request is returned.
+- The tools support an optional `include` list parameter (where applicable) that defaults to empty, so only the data you explicitly request is returned. Complex options like `include_lists` and `include_seasons` remain as separate parameters.
 - An optional `result_language` setting translates names and overviews to a single language and strips the translation maps from responses.
 
 ## Available Tools
@@ -15,15 +15,15 @@ TVDB responses include a large amount of metadata which can cause context bloat 
 | Tool | Description |
 |---|---|
 | `tvdb_search` | Search TVDB for series, movies, people, and companies. Returns up to 10 results by default. Response includes `results` array and `pagination` object with `offset`, `limit`, `total_items`, `has_next`. |
-| `tvdb_get_movie` | Fetch a movie record. Optional include_* params (default false): characters, artworks, trailers, lists, tags, contentRatings, remoteIds, companies, awards, releases. |
+| `tvdb_get_movie` | Fetch a movie record. Optional `include` list (default empty): characters, artworks, trailers, tags, content_ratings, remote_ids, companies, awards, releases. Plus `include_lists` (none/all/official). |
 | `tvdb_get_movie_by_slug` | Fetch a movie record by its slug (e.g. "the-lord-of-the-rings-the-fellowship-of-the-ring"). |
-| `tvdb_get_series` | Fetch a series record. Optional include_* params (default false): characters, artworks, trailers, lists, tags, contentRatings, remoteIds, seasons, companies. |
+| `tvdb_get_series` | Fetch a series record. Optional `include` list (default empty): characters, artworks, tags, content_ratings, remote_ids, companies, trailers. Plus `include_lists` (none/all/official) and `include_seasons` (none/all/season type). |
 | `tvdb_get_series_episodes` | Fetch episodes for a series. Supports pagination via `page` param, `season_type` ordering, and `lang` filtering. Returns `pagination` object with `page`, `page_size`, `total_items`, `has_next`, `has_prev`. |
 | `tvdb_get_series_by_slug` | Fetch a series record by its slug (e.g. "doctor-who"). |
-| `tvdb_get_season` | Fetch a season record by its numeric TVDB ID. Optional include_* params (default false): artworks, companies, episodes, trailers, tags. |
+| `tvdb_get_season` | Fetch a season record by its numeric TVDB ID. Optional `include` list (default empty): artworks, companies, episodes, trailers, tags. |
 | `tvdb_get_artwork` | Fetch an artwork record by its numeric TVDB ID. |
-| `tvdb_get_episode` | Fetch an episode record by its numeric TVDB ID. Optional include_* params (default false): awards, characters, companies, seasons, contentRatings, remoteIds, tags, trailers. |
-| `tvdb_get_person` | Fetch a person record by their numeric TVDB ID. Optional include_* params (default false): awards, characters, biographies, remoteIds, tags. |
+| `tvdb_get_episode` | Fetch an episode record by its numeric TVDB ID. Optional `include` list (default empty): awards, characters, companies, seasons, content_ratings, remote_ids, tags, trailers. |
+| `tvdb_get_person` | Fetch a person record by their numeric TVDB ID. Optional `include` list (default empty): awards, characters, biographies, remote_ids, tags. |
 
 ---
 
@@ -126,7 +126,7 @@ api_key = "YOUR_API_KEY"
 
 | Key | Default | Description |
 |---|---|---|
-| `level` | `"info"` | Log verbosity. One of: `trace`, `debug`, `info`, `warning`, `error`, `critical`. |
+| `level` | `"info"` | Log verbosity. One of: `debug`, `info`, `warning`, `error`, `critical`. |
 
 ### [cache]
 
@@ -170,7 +170,7 @@ The following limitations are imposed by the TVDB API and/or the official Python
 
 - **Search index**: The TVDB search index includes series, movies, people, and companies. Searching for episodes, seasons, or artwork (`type="episode"`, etc.) returns empty results.
 - **Search filtering**: The `year`, `primary_language`, and `country` parameters may broaden rather than filter results in some cases. The `remote_id` parameter (e.g. IMDB ID) is the most precise search method.
-- **Episode filtering**: `tvdb_get_series_episodes` returns ALL episodes for a series with no server-side season or episode-number filtering. To get a specific season's episodes, use `tvdb_get_season` with `include_episodes=true`, or filter the results client-side by `seasonNumber`.
+- **Episode filtering**: `tvdb_get_series_episodes` returns ALL episodes for a series with no server-side season or episode-number filtering. To get a specific season's episodes, use `tvdb_get_season` with `"episodes"` in the `include` list, or filter the results client-side by `seasonNumber`.
 - **Season types**: `season_type="default"` works reliably. Other values (`aired`, `streaming`, `digital`, `alternate`) may return empty results for some series, depending on the TVDB database.
 - **Absolute season type**: `season_type="absolute"` returns a different response structure (flat object, no `series` wrapper) and sets `seasonNumber` to 1 for all episodes.
 - **Search result IDs**: Search returns prefixed IDs like `series-366924` or `person-7990590`. All `tvdb_get_*` tools expect pure numeric IDs — strip the prefix before use.
